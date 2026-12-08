@@ -62,15 +62,16 @@ const listPseudos = new Set([":is", ":where", ":not", ":has", ":matches"])
 
 // A selector the theme keeps names no demo: no example frame, no :scope
 // (the frame itself) and no slot ui-sdk doesn't render. A demo slot inside
-// :is() or :not() drops only that argument.
-function keepSelector(selector: Selector): boolean {
+// :is() or :not() drops only that argument. With `layout`, the docs' own
+// layout slots, like row or stack, are kept too: only the frame is a demo.
+function keepSelector(selector: Selector, layout = false): boolean {
   // A selector's nodes are flat: compounds and combinators. Only the pseudos
   // that take selector lists hold more selectors. (walk() can't be used: a
   // callback returning false ends the whole walk, not just one branch.)
   for (const node of [...selector.nodes] as Node[]) {
     if (node.type === "pseudo" && listPseudos.has(node.value)) {
       for (const argument of [...node.nodes]) {
-        if (!keepSelector(argument)) {
+        if (!keepSelector(argument, layout)) {
           argument.remove()
         }
       }
@@ -98,6 +99,7 @@ function keepSelector(selector: Selector): boolean {
       if (
         node.attribute === "data-slot" &&
         node.operator === "=" &&
+        !layout &&
         !slots.has(node.value ?? "")
       ) {
         return false
@@ -110,7 +112,7 @@ function keepSelector(selector: Selector): boolean {
 // The selector narrowed to the demo arguments of its :is(), :where() and :has()
 // lists, or undefined when it had none. (A demo argument dropped from :not()
 // only widens the theme's selector, so it leaves nothing for the demos.)
-function demoArguments(selector: Selector): string | undefined {
+function demoArguments(selector: Selector, layout: boolean): string | undefined {
   let found = false
   for (const node of selector.nodes as Node[]) {
     if (
@@ -118,7 +120,7 @@ function demoArguments(selector: Selector): string | undefined {
       [":is", ":where", ":has", ":matches"].includes(node.value)
     ) {
       const demos = node.nodes.filter(
-        (argument) => !keepSelector(argument.clone() as Selector)
+        (argument) => !keepSelector(argument.clone() as Selector, layout)
       )
       if (demos.length && demos.length < node.nodes.length) {
         for (const argument of [...node.nodes]) {
@@ -135,19 +137,22 @@ function demoArguments(selector: Selector): string | undefined {
 
 // Splits a rule's selector list into the selectors the theme keeps and those
 // that only style demos.
-function splitSelectors(rule: Rule): { kept: string; dropped: string } {
+function splitSelectors(
+  rule: Rule,
+  layout: boolean
+): { kept: string; dropped: string } {
   const kept: string[] = []
   const dropped: string[] = []
   selectorParser((selectors) => {
     for (const selector of selectors.nodes) {
       const original = selector.toString().trim()
       const clone = selector.clone() as Selector
-      if (keepSelector(clone)) {
+      if (keepSelector(clone, layout)) {
         kept.push(clone.toString().trim())
         // Some arguments of an :is() list were demos: the demo sheet gets the
         // selector with only those, never the whole list again, or its later
         // layer would restyle the parts the theme kept.
-        const demoPart = demoArguments(selector.clone() as Selector)
+        const demoPart = demoArguments(selector.clone() as Selector, layout)
         if (demoPart) {
           dropped.push(demoPart)
         }
@@ -162,11 +167,12 @@ function splitSelectors(rule: Rule): { kept: string; dropped: string } {
 // ─── Stylesheets ───
 
 // Walks a container, keeping in `theme` what the theme needs and moving into
-// `demo` what only the demos need.
-function prune(theme: Container, demo: Container): void {
+// `demo` what only the demos need. With `layout`, it keeps the docs' layout
+// slots and moves only what names an example frame.
+function prune(theme: Container, demo: Container, layout = false): void {
   for (const node of [...(theme.nodes ?? [])] as ChildNode[]) {
     if (node.type === "rule") {
-      const { kept, dropped } = splitSelectors(node)
+      const { kept, dropped } = splitSelectors(node, layout)
       if (dropped) {
         demo.append(node.clone({ selector: dropped }))
       }
@@ -174,7 +180,7 @@ function prune(theme: Container, demo: Container): void {
         node.selector = kept
         // Nested demo rules go to the demo sheet under a copy of this rule.
         const demoParent = node.clone({ nodes: [] })
-        prune(node, demoParent)
+        prune(node, demoParent, layout)
         if (demoParent.nodes.length && !dropped) {
           demo.append(demoParent)
         }
@@ -183,7 +189,7 @@ function prune(theme: Container, demo: Container): void {
       }
     } else if (node.type === "atrule" && node.nodes) {
       const demoCopy = node.clone({ nodes: [] })
-      prune(node, demoCopy)
+      prune(node, demoCopy, layout)
       if (demoCopy.nodes?.length) {
         demo.append(demoCopy)
       }
@@ -219,15 +225,20 @@ function dropOrphanComments(container: Container): void {
 // the layout, so the theme leaves a part's own width to its container: a fixed
 // rem width on a part's top-level rule moves to the demo sheet. Widths nested
 // inside a part (an icon, a control in a toolbar) and min/max widths stay.
-function moveFixedWidths(sheet: Container, demo: Container): void {
+// With `deep`, nested rules lose theirs too: a layout wrapper's width, like a
+// date range field's 16rem, is just as much the demo's.
+function moveFixedWidths(sheet: Container, demo: Container, deep = false): void {
   for (const node of [...(sheet.nodes ?? [])] as ChildNode[]) {
     if (node.type === "atrule" && node.name === "media" && node.nodes) {
       const demoMedia = node.clone({ nodes: [] })
-      moveFixedWidths(node, demoMedia)
+      moveFixedWidths(node, demoMedia, deep)
       if (demoMedia.nodes?.length) {
         demo.append(demoMedia)
       }
-    } else if (node.type === "rule" && /\[data-slot/.test(node.selector)) {
+    } else if (
+      node.type === "rule" &&
+      (deep || /\[data-slot/.test(node.selector))
+    ) {
       const widths = (node.nodes ?? []).filter(
         (child) =>
           child.type === "decl" &&
@@ -237,6 +248,13 @@ function moveFixedWidths(sheet: Container, demo: Container): void {
       if (widths.length) {
         demo.append(node.clone({ nodes: widths.map((decl) => decl.clone()) }))
         widths.forEach((decl) => decl.remove())
+      }
+      if (deep) {
+        const nested = node.clone({ nodes: [] })
+        moveFixedWidths(node, nested, true)
+        if (nested.nodes?.length) {
+          demo.append(nested)
+        }
       }
     }
   }
@@ -293,12 +311,32 @@ function writeLayer(file: string, layer: string, source: string, sheet: Root) {
 }
 
 const demoSheets: string[] = []
+// The rules for the docs' layout slots, by the layer of the sheet they came from.
+const layoutSheets: Record<string, string[]> = {
+  "ui-theme.base": [],
+  "ui-theme.components": [],
+}
+
+// Splits what prune() left for the demos: rules for the docs' layout slots,
+// like the frame a date range field gets from a row around its inputs, go to
+// layout.css; rules for one example's frame, and fixed widths, stay demos.
+function splitLayout(demo: Root, source: string, layer: string): Root {
+  const examples = postcss.root()
+  prune(demo, examples, true)
+  moveFixedWidths(demo, examples, true)
+  dropOrphanComments(demo)
+  if (demo.nodes.some((node) => node.type !== "comment")) {
+    layoutSheets[layer]!.push(`/* ${source} */\n${pretty(demo)}`)
+  }
+  return examples
+}
 
 function convert(source: string, target: string, layer: string) {
   const sheet = postcss.parse(fs.readFileSync(path.join(examples, source), "utf8"))
   unwrapScope(sheet)
-  const demo = postcss.root()
-  prune(sheet, demo)
+  const layoutDemo = postcss.root()
+  prune(sheet, layoutDemo)
+  const demo = splitLayout(layoutDemo, source, layer)
   moveFixedWidths(sheet, demo)
   dropOrphanComments(sheet)
   writeLayer(path.join(out, target), layer, source, sheet)
@@ -333,8 +371,9 @@ function convert(source: string, target: string, layer: string) {
     fs.readFileSync(path.join(examples, "styles/base.css"), "utf8")
   )
   unwrapScope(sheet)
-  const demo = postcss.root()
-  prune(sheet, demo)
+  const layoutDemo = postcss.root()
+  prune(sheet, layoutDemo)
+  const demo = splitLayout(layoutDemo, "styles/base.css", "ui-theme.base")
   const elements = postcss.root()
   for (const node of [...sheet.nodes]) {
     if (
@@ -424,6 +463,24 @@ for (const name of components) {
     "ui-theme.components"
   )
 }
+
+// The docs' layout slots, each block in the layer its rules came from.
+fs.writeFileSync(
+  path.join(out, "layout.css"),
+  header("styles and components") +
+    Object.entries(layoutSheets)
+      .filter(([, sheets]) => sheets.length)
+      .map(
+        ([layer, sheets]) =>
+          `@layer ${layer} {\n${sheets
+            .join("\n\n")
+            .split("\n")
+            .map((line) => (line ? `  ${line}` : line))
+            .join("\n")}\n}`
+      )
+      .join("\n\n") +
+    "\n"
+)
 
 // Every component, in one import.
 fs.writeFileSync(

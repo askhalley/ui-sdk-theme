@@ -1,0 +1,13 @@
+/*
+ * Opt-in styles for the layout slots the ui-sdk docs compose their examples
+ * with, like row, stack, hint and card, and for the parts inside them: the
+ * frame a date range field gets from a row around its two inputs, a field's
+ * hint, a stack of controls. With it, an example copied from the docs looks
+ * as it does there. Their names are generic, so they aren't in index.css:
+ * import this after index.css or tailwind.css if your own data-slot names
+ * don't collide with them.
+ */
+@layer ui-sdk, ui-theme;
+@layer ui-theme.tokens, ui-theme.elements, ui-theme.base, ui-theme.components;
+
+@import "./src/layout.css";

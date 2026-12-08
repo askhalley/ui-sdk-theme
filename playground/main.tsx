@@ -1,5 +1,6 @@
 import "../tailwind.css";
 import "../elements.css";
+import "../layout.css";
 import "./demo.css";
 import "./playground.css";
 import * as React from "react";

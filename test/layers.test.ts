@@ -126,17 +126,49 @@ describe("generated stylesheets", () => {
     .filter((file) => file.endsWith(".css"))
     .map((file) => path.join(root, "src", file));
 
+  // layout.css is where the docs' layout slots go; every other file names
+  // only parts ui-sdk renders.
+  const theme = files.filter((file) => path.basename(file) !== "layout.css");
+
   test.each(files.map((file) => [path.relative(root, file), file]))(
-    "%s names only slots ui-sdk renders, and no demo frame",
+    "%s names no demo frame",
     (_, file) => {
-      const css = fs.readFileSync(file, "utf8");
-      expect(css).not.toMatch(/data-example|:scope/);
-      const unknown = [...css.matchAll(/data-slot="([a-z-]+)"/g)]
+      expect(fs.readFileSync(file, "utf8")).not.toMatch(/data-example|:scope/);
+    },
+  );
+
+  test.each(theme.map((file) => [path.relative(root, file), file]))(
+    "%s names only slots ui-sdk renders",
+    (_, file) => {
+      const unknown = [
+        ...fs.readFileSync(file, "utf8").matchAll(/data-slot="([a-z-]+)"/g),
+      ]
         .map(([, slot]) => slot!)
         .filter((slot) => !slots.has(slot));
       expect(unknown).toEqual([]);
     },
   );
+});
+
+describe("layout.css", () => {
+  const { code } = bundle({ filename: path.join(root, "layout.css") });
+  const css = code.toString();
+
+  test("keeps the theme's layer order when imported on its own", () => {
+    const order = layerOrder(css);
+    expect(before(order, "ui-theme.base", "ui-theme.components")).toBe(true);
+    expect(order).not.toContain("ui-theme.layout");
+  });
+
+  test("brings the frame of a date range field", () => {
+    expect(css).toMatch(
+      /\[data-slot="row"\]:has\(\s*>\s*\[data-slot="date-picker-input"\]\)/,
+    );
+  });
+
+  test("leaves the demos' fixed widths out, nested ones included", () => {
+    expect(css).not.toMatch(/(?:^|[;{\s])(?:width|inline-size):\s*[\d.]+rem/);
+  });
 });
 
 describe("part widths", () => {

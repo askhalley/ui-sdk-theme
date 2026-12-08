@@ -7,7 +7,7 @@ your own wins over it.
 ## Install
 
 ```sh
-pnpm add github:askhalley/ui-sdk-theme#v0.2.0
+pnpm add github:askhalley/ui-sdk-theme#v0.3.0
 ```
 
 `@ui-sdk/core` is a peer dependency: the theme styles its parts by their
@@ -33,6 +33,27 @@ Optionally, the docs' styles for bare elements (`p`, `ul`, `a`, `table`,
 ```css
 @import "@askhalley/ui-sdk-theme/elements.css";
 ```
+
+Optionally too, the layout slots the docs compose their examples with, like
+`row`, `stack`, `hint` and `card`, and how the parts look inside them: the
+frame of a date range field is a `row` around its two inputs, for example.
+With it, markup copied from the docs looks as it does there:
+
+```css
+@import "@askhalley/ui-sdk-theme/layout.css";
+```
+
+```html
+<div data-slot="date-picker">
+  <div data-slot="row">
+    <input data-slot="date-picker-input" /> – <input data-slot="date-picker-input" />
+  </div>
+</div>
+```
+
+Its slot names are generic, so check that none of your own `data-slot` values
+collide with them. Its rules sit in the layer their docs' sheet does, base or
+components, and like the theme they leave widths to you.
 
 ### Layers
 
