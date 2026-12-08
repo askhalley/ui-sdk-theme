@@ -1,0 +1,22 @@
+/*
+ * @askhalley/ui-sdk-theme: the ui-sdk docs theme for every component.
+ *
+ * Everything sits in the ui-theme layer, so any style of your own, layered
+ * later or not layered at all, wins over it:
+ *   ui-sdk (the runtime's own CSS) < ui-theme.tokens < ui-theme.elements
+ *     < ui-theme.base < ui-theme.components
+ */
+@layer ui-sdk, ui-theme;
+@layer ui-theme.tokens, ui-theme.elements, ui-theme.base, ui-theme.components;
+
+@import "./src/tokens.css";
+@import "./src/base.css";
+@import "./src/components.css";
+
+/* The tokens use light-dark(), so the page needs both schemes. :where() lets
+   any color-scheme of yours win. */
+@layer ui-theme.tokens {
+  :where(:root) {
+    color-scheme: light dark;
+  }
+}

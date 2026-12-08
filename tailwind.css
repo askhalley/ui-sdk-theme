@@ -1,0 +1,29 @@
+/*
+ * @askhalley/ui-sdk-theme with Tailwind CSS: imports Tailwind for you, so this
+ * is the only import a project needs.
+ *
+ * The theme sits between Tailwind's base styles, so preflight doesn't reset
+ * it, and its components and utilities, so a class still wins:
+ *   ui-sdk < theme < base < ui-theme < components < utilities
+ */
+@layer ui-sdk, theme, base, ui-theme, components, utilities;
+
+@import "tailwindcss";
+@import "./index.css";
+
+/* The palette as Tailwind colors: bg-base-tint, text-base-muted, border-base-line… */
+@theme inline {
+  --color-base-ink: var(--base-ink);
+  --color-base-paper: var(--base-paper);
+  --color-base-surface-1: var(--base-surface-1);
+  --color-base-surface-2: var(--base-surface-2);
+  --color-base-surface-3: var(--base-surface-3);
+  --color-base-line: var(--base-line);
+  --color-base-line-faint: var(--base-line-faint);
+  --color-base-line-disabled: var(--base-line-disabled);
+  --color-base-tint: var(--base-tint);
+  --color-base-muted: var(--base-muted);
+  --color-base-danger: var(--base-danger);
+  --color-base-danger-tint: var(--base-danger-tint);
+  --color-base-halo: var(--base-halo);
+}

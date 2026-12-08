@@ -1,0 +1,95 @@
+/* The playground's own chrome, outside the theme. */
+@layer playground {
+  body {
+    margin: 0;
+    background: var(--base-paper);
+    color: var(--base-ink);
+    font:
+      14px/20px ui-sans-serif,
+      system-ui,
+      sans-serif;
+  }
+
+  .shell {
+    display: grid;
+    grid-template-columns: 13rem 1fr;
+    min-height: 100vh;
+  }
+
+  .nav {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 12px;
+    box-sizing: border-box;
+    border-inline-end: 1px solid var(--base-line-faint);
+
+    & a {
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: inherit;
+      text-decoration: none;
+
+      &[aria-current="page"] {
+        background: var(--base-tint);
+      }
+    }
+  }
+
+  .schemes {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .page {
+    padding: 24px 32px 64px;
+    min-width: 0;
+
+    & h1 {
+      margin: 0 0 16px;
+      font-size: 20px;
+    }
+
+    & h2 {
+      margin: 0;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--base-line-faint);
+      color: var(--base-muted);
+      font:
+        12px ui-monospace,
+        monospace;
+    }
+  }
+
+  .example {
+    margin-bottom: 24px;
+    border: 1px solid var(--base-line-faint);
+    border-radius: 10px;
+  }
+
+  /* The docs site's example frame. */
+  [data-example] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 14rem;
+    padding: 48px 40px;
+    overflow-x: auto;
+    box-sizing: border-box;
+
+    & > .content {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+    }
+  }
+}

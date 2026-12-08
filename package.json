@@ -1,0 +1,65 @@
+{
+  "name": "@askhalley/ui-sdk-theme",
+  "version": "0.1.0",
+  "description": "The ui-sdk docs theme as one stylesheet: tokens, base styles and every component, in cascade layers.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/askhalley/ui-sdk-theme.git"
+  },
+  "exports": {
+    ".": "./index.css",
+    "./tailwind.css": "./tailwind.css",
+    "./elements.css": "./elements.css",
+    "./tokens.css": "./src/tokens.css",
+    "./components/*": "./src/components/*"
+  },
+  "files": [
+    "LICENSE",
+    "index.css",
+    "tailwind.css",
+    "elements.css",
+    "src"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "sync": "node scripts/sync.ts",
+    "dev": "vite playground",
+    "build:playground": "vite build playground",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@ui-sdk/core": ">=0.1.0-beta.24 <0.1.0",
+    "tailwindcss": "^4"
+  },
+  "peerDependenciesMeta": {
+    "tailwindcss": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tailwindcss/node": "^4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/react": "0.1.0-beta.24",
+    "@vitejs/plugin-react": "^6.3.1",
+    "lightningcss": "^1.33.0",
+    "lucide-react": "1.54.0",
+    "postcss": "^8.5.34",
+    "postcss-selector-parser": "^7.2.1",
+    "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

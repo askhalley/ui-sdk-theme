@@ -1,0 +1,9 @@
+/*
+ * Opt-in styles for bare elements, like p, ul, a, table and button, as the
+ * ui-sdk docs show them. They restyle a whole page, so they aren't in index.css.
+ * Import this after index.css or tailwind.css.
+ */
+@layer ui-sdk, ui-theme;
+@layer ui-theme.tokens, ui-theme.elements, ui-theme.base, ui-theme.components;
+
+@import "./src/elements.css";

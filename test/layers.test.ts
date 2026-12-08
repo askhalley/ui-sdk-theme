@@ -1,0 +1,124 @@
+import fs from "node:fs"
+import path from "node:path"
+import { compile } from "@tailwindcss/node"
+import { bundle } from "lightningcss"
+import { describe, expect, test } from "vitest"
+
+const root = path.resolve(import.meta.dirname, "..")
+const slots = new Set<string>(
+  JSON.parse(fs.readFileSync(path.join(root, "test/slots.json"), "utf8"))
+)
+
+// Layer names in the order the cascade sees them: by first appearance, in
+// statements and blocks alike, nested names joined with dots.
+function layerOrder(css: string): string[] {
+  const order: string[] = []
+  const add = (name: string) => {
+    if (!order.includes(name)) {
+      order.push(name)
+    }
+  }
+  const stack: Array<string | null> = []
+  const pattern = /@layer\s*([^{;]*)([{;])|\{|\}/g
+  for (const match of css.matchAll(pattern)) {
+    const prefix = stack.filter(Boolean).join(".")
+    const full = (name: string) => (prefix ? `${prefix}.${name}` : name)
+    if (match[0] === "{") {
+      stack.push(null)
+    } else if (match[0] === "}") {
+      stack.pop()
+    } else if (match[2] === ";") {
+      match[1]!.split(",").map((name) => name.trim()).forEach((name) => add(full(name)))
+    } else {
+      const name = match[1]!.trim()
+      add(full(name))
+      stack.push(name)
+    }
+  }
+  return order
+}
+
+const before = (order: string[], a: string, b: string) =>
+  order.indexOf(a) !== -1 && order.indexOf(a) < order.indexOf(b)
+
+describe("index.css", () => {
+  const { code } = bundle({ filename: path.join(root, "index.css") })
+  const order = layerOrder(code.toString())
+
+  test("puts the runtime layer first and the theme after it", () => {
+    expect(order[0]).toBe("ui-sdk")
+    expect(before(order, "ui-sdk", "ui-theme")).toBe(true)
+  })
+
+  test("orders the theme's own layers", () => {
+    const sublayers = [
+      "ui-theme.tokens",
+      "ui-theme.elements",
+      "ui-theme.base",
+      "ui-theme.components",
+    ]
+    for (let index = 1; index < sublayers.length; index++) {
+      expect(before(order, sublayers[index - 1]!, sublayers[index]!)).toBe(true)
+    }
+  })
+
+  test("leaves no rule outside a layer", () => {
+    // Splits the sheet into its top-level statements and blocks.
+    const css = code.toString()
+    const top: string[] = []
+    let depth = 0
+    let start = 0
+    for (let index = 0; index < css.length; index++) {
+      const char = css[index]
+      if (char === "{") {
+        depth++
+      } else if (char === "}" && --depth === 0) {
+        top.push(css.slice(start, index + 1).trim())
+        start = index + 1
+      } else if (char === ";" && depth === 0) {
+        top.push(css.slice(start, index + 1).trim())
+        start = index + 1
+      }
+    }
+    expect(top.filter((chunk) => !chunk.startsWith("@layer"))).toEqual([])
+  })
+})
+
+describe("tailwind.css", async () => {
+  const compiler = await compile(
+    fs.readFileSync(path.join(root, "tailwind.css"), "utf8"),
+    { base: root, onDependency: () => {} }
+  )
+  const css = compiler.build(["bg-base-tint", "underline"])
+  const order = layerOrder(css)
+
+  test("sits between Tailwind's base styles and its components", () => {
+    const expected = ["ui-sdk", "theme", "base", "ui-theme", "components", "utilities"]
+    expect(order.filter((name) => expected.includes(name))).toEqual(expected)
+  })
+
+  test("adds the palette as Tailwind colors", () => {
+    expect(css).toContain(".bg-base-tint")
+    expect(css).toContain("var(--base-tint)")
+  })
+})
+
+describe("generated stylesheets", () => {
+  const files = [
+    ...fs.readdirSync(path.join(root, "src"), { recursive: true, encoding: "utf8" }),
+  ]
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => path.join(root, "src", file))
+
+  test.each(files.map((file) => [path.relative(root, file), file]))(
+    "%s names only slots ui-sdk renders, and no demo frame",
+    (_, file) => {
+      const css = fs.readFileSync(file, "utf8")
+      expect(css).not.toMatch(/data-example|:scope/)
+      const unknown = [...css.matchAll(/data-slot="([a-z-]+)"/g)]
+        .map(([, slot]) => slot!)
+        .filter((slot) => !slots.has(slot))
+      expect(unknown).toEqual([])
+    }
+  )
+})
