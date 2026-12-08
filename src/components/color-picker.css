@@ -11,7 +11,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--base-space-3);
-    width: 16rem;
     max-width: 100%;
   }
 
@@ -155,6 +154,5 @@
   }
 
   [data-slot="popover-content"]:has([data-slot="color-picker-area"]) {
-    width: 16rem;
   }
 }

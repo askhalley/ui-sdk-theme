@@ -4,7 +4,6 @@
   [data-slot="timeline"] {
     display: flex;
     flex-direction: column;
-    width: 22rem;
     max-width: 100%;
     margin: 0;
     padding: 0;

@@ -6,7 +6,6 @@
   [data-slot="popover-content"] {
     gap: var(--base-space-3);
     box-sizing: border-box;
-    width: 18rem;
     max-width: calc(100vw - 2rem);
     padding: var(--base-space-4);
     font-size: var(--base-text-sm);

@@ -97,7 +97,6 @@
   ul:has(> li [data-slot="tooltip-trigger"]) {
     gap: 0;
     box-sizing: border-box;
-    width: 16rem;
     max-width: 100%;
     padding: var(--base-space-1);
     border-radius: var(--base-radius-surface);

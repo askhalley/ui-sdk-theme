@@ -7,7 +7,7 @@ your own wins over it.
 ## Install
 
 ```sh
-pnpm add github:askhalley/ui-sdk-theme#v0.1.0
+pnpm add github:askhalley/ui-sdk-theme#v0.2.0
 ```
 
 `@ui-sdk/core` is a peer dependency: the theme styles its parts by their
@@ -70,7 +70,9 @@ pnpm test             # layer order, and no demo styles in the theme
 
 `scripts/sync.ts` keeps the rules for the slots ui-sdk renders and moves the
 rest to `playground/demo.css`, so the playground still renders the demos as
-the docs do.
+the docs do. That includes the fixed widths the docs give parts so each demo
+fits its frame, like 24rem for tabs: in the theme a part takes the width its
+container gives it.
 
 ## License
 

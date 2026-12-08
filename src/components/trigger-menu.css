@@ -5,7 +5,6 @@
 
   [data-slot="trigger-menu-input"] {
     box-sizing: border-box;
-    width: 20rem;
     max-width: 100%;
     min-height: 80px;
     max-height: 12rem;
@@ -41,7 +40,6 @@
   }
 
   [data-slot="trigger-menu-content"] {
-    width: 14rem;
     max-width: calc(100vw - 2rem);
     max-height: min(16rem, var(--available-height));
     scroll-padding-block: 5px;

@@ -17,7 +17,6 @@
 
   [data-slot="hover-card-content"] {
     gap: var(--base-space-1);
-    width: 18rem;
     font-size: var(--base-text-sm);
 
     & > p:first-of-type {

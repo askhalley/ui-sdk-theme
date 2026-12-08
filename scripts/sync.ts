@@ -214,6 +214,34 @@ function dropOrphanComments(container: Container): void {
   }
 }
 
+// The docs give many parts a fixed width, like 20rem for a field or 24rem for
+// tabs, so each demo sits neatly in its frame. In an app those widths fight
+// the layout, so the theme leaves a part's own width to its container: a fixed
+// rem width on a part's top-level rule moves to the demo sheet. Widths nested
+// inside a part (an icon, a control in a toolbar) and min/max widths stay.
+function moveFixedWidths(sheet: Container, demo: Container): void {
+  for (const node of [...(sheet.nodes ?? [])] as ChildNode[]) {
+    if (node.type === "atrule" && node.name === "media" && node.nodes) {
+      const demoMedia = node.clone({ nodes: [] })
+      moveFixedWidths(node, demoMedia)
+      if (demoMedia.nodes?.length) {
+        demo.append(demoMedia)
+      }
+    } else if (node.type === "rule" && /\[data-slot/.test(node.selector)) {
+      const widths = (node.nodes ?? []).filter(
+        (child) =>
+          child.type === "decl" &&
+          ["width", "inline-size"].includes(child.prop) &&
+          /^\d*\.?\d+rem$/.test(child.value.trim())
+      )
+      if (widths.length) {
+        demo.append(node.clone({ nodes: widths.map((decl) => decl.clone()) }))
+        widths.forEach((decl) => decl.remove())
+      }
+    }
+  }
+}
+
 // Every example stylesheet wraps itself in @scope ([data-example]).
 function unwrapScope(sheet: Root): void {
   sheet.walkAtRules("scope", (rule: AtRule) => {
@@ -271,6 +299,7 @@ function convert(source: string, target: string, layer: string) {
   unwrapScope(sheet)
   const demo = postcss.root()
   prune(sheet, demo)
+  moveFixedWidths(sheet, demo)
   dropOrphanComments(sheet)
   writeLayer(path.join(out, target), layer, source, sheet)
   if (demo.nodes.length) {
@@ -335,6 +364,7 @@ function convert(source: string, target: string, layer: string) {
       }
     }
   }
+  moveFixedWidths(sheet, demo)
   dropOrphanComments(sheet)
   dropOrphanComments(elements)
   writeLayer(path.join(out, "base.css"), "ui-theme.base", "styles/base.css", sheet)

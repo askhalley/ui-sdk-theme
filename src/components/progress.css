@@ -6,7 +6,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--base-space-2) var(--base-space-3);
-    width: 20rem;
     max-width: 100%;
   }
 

@@ -18,7 +18,6 @@
 
   [data-slot="number-input-group"] {
     gap: 0;
-    width: 20rem;
     max-width: 100%;
     padding: 3px;
 
@@ -28,7 +27,6 @@
   }
 
   [data-slot="field"]:has(> [data-slot="number-input"]) {
-    width: 20rem;
     max-width: 100%;
   }
 

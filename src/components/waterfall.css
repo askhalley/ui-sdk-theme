@@ -8,7 +8,6 @@
     position: relative;
     flex-direction: column;
     box-sizing: border-box;
-    width: 36rem;
     max-width: 100%;
     padding: 5px;
     overflow: hidden;
@@ -61,7 +60,6 @@
 
   :is([data-slot="waterfall-column-header"], [data-slot="waterfall-cell"]) {
     flex: none;
-    width: 4rem;
   }
 
   :is(
